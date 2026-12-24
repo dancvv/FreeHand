@@ -4905,6 +4905,7 @@ const COMMANDS = [
   ["/new", "start a new session in this folder", () => clearSession()],
   ["/model", "switch the model", () => pickModelAndEffort()],
   ["/effort", "reasoning effort", () => pickEffort($("model"))],
+  ["/usage", "token usage and estimated costs", () => openSettings("usage")],
   ["/diff", "what the files changed since your last message", () => showChanges()],
   ["/undo", "put the files back as they were before your last message", () => undo()],
   ["/rewind", "go back to before one of your messages", () => pickRewind()],

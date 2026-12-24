@@ -229,7 +229,7 @@
     "Find in this conversation": "在此会话中查找",
     "Appearance & keys": "外观与快捷键",
     "Connections": "连接与参数",
-    "Usage": "用量",
+    "Usage": "用量", "token usage and estimated costs": "Token 用量和预估费用",
     "Workspaces": "工作空间",
     "Trash": "废纸篓",
     "Service health": "服务健康",

@@ -157,8 +157,10 @@ def test_slash_commands_that_are_messages_are_listed_and_sent_as_their_text(tmp_
         mine.mkdir(parents=True)
         (mine / "hello.md").write_text("---\ndescription: say hello\n---\nSay hello to $ARGUMENTS.\n")
         (mine / "model.md").write_text("not this one\n")                # the page's own /model stays the page's
+        (mine / "usage.md").write_text("This must not shadow the Usage panel.\n")
         status, listed = client.request("/api/commands")
         names = {c["name"]: c for c in listed["commands"]}
+        assert "usage" not in names
         assert status == 200 and {"hello", "init", "review"} <= set(names) and "model" not in names
         assert names["hello"]["description"] == "say hello" and "path" not in names["hello"]
         sid, seen = client.request("/api/sessions", {})[1]["id"], []

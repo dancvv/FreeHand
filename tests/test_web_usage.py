@@ -1,6 +1,8 @@
 """The Usage page in Settings: the total first, the days as a chart, each model's share; no model APIs."""
 from __future__ import annotations
 
+import pytest
+
 import test_web_e2e as e2e
 import test_workbench as wb
 from browser_ui import click, review_screenshots
@@ -116,3 +118,22 @@ def test_usage_page_opens_on_the_service_in_use_and_keeps_a_plan_apart_from_mone
     chrome_page.eval(choose % "")
     chrome_page.wait_for(f"{total} === '$47.00'")
     assert chrome_page.eval("document.querySelector('.usage-total .label').textContent") == "Spent in the last 7 days"
+
+
+@pytest.mark.parametrize("autocomplete", [True, False])
+def test_usage_command_opens_settings_without_sending_a_message(client, chrome_page, autocomplete):
+    sid = wb.create(client)
+    start(chrome_page, client, sid)
+    chrome_page.eval("window.sent = []; window.realApi = api; "
+                     "api = (url, body) => { if (url.endsWith('/message')) sent.push(body); "
+                     "return realApi(url, body); }; input.focus()")
+    if autocomplete:
+        chrome_page.call("Input.insertText", {"text": "/usa"})
+        assert chrome_page.eval("document.querySelector('#popup .k')?.textContent") == "/usage"
+        click(chrome_page, "#popup button")
+    else:
+        chrome_page.eval("view.state.busy = true; setInput('/usage'); void send()")
+    chrome_page.wait_for("Boolean(document.querySelector('dialog.settings .usage-head'))")
+    assert chrome_page.eval("view.session") == sid
+    assert chrome_page.eval("input.value") == ""
+    assert chrome_page.eval("sent") == []
