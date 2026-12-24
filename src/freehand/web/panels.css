@@ -150,7 +150,8 @@ dialog.stacked { z-index: 2; }
 #drawer :is(.preview-pdf, .preview-html) { display: block; flex: 1; min-height: 0; width: 100%; height: 100%;
   border: 0; border-radius: 0; }
 #drawer .preview-html { background: white; color-scheme: light; }
-.preview-content .preview-markdown { padding: 24px 28px; background: var(--bg); border-radius: 4px;
+.preview-content .preview-docx { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.6; }
+.preview-content :is(.preview-markdown, .preview-docx) { padding: 24px 28px; background: var(--bg); border-radius: 4px;
   box-shadow: 0 2px 14px #0000000a; }
 .preview-content .preview-source .code { margin-top: 0; }
 .preview-unavailable { display: flex; flex-direction: column; align-items: center; text-align: center;
@@ -163,7 +164,7 @@ dialog.stacked { z-index: 2; }
 @media (max-width: 480px) {
   .preview-parent, .preview-separator { display: none; }
   .preview-content > .file-preview:not(.pdf-document, .html-document) { padding: 14px; }
-  .preview-content .preview-markdown { padding: 18px; }
+  .preview-content :is(.preview-markdown, .preview-docx) { padding: 18px; }
 }
 
 /* an empty panel: what would be here, and how it gets here, in the middle of the space */

@@ -105,6 +105,8 @@ provide filesystem-level transactions.
   line/character insert and delete, alternate screen, bracketed paste, application cursor keys, wide CJK characters
   and 3,000 lines of scrollback. Mouse reporting and terminal graphics protocols are not supported; use an external
   terminal for programs that require them. Terminal output never executes HTML or OSC clipboard sequences.
+- **Word documents.** The sidebar reads the text of a DOCX locally, without images or page layout. The file and
+  its uncompressed main document must each fit within 2 MB. Download or open the original for full formatting.
 - **Local web preview:** uses a loopback hostname distinct from Freehand's own origin, so Freehand's page storage and
   cookies are never sent to your dev server. Freehand's own port is refused and top-level navigation from the iframe
   is blocked.

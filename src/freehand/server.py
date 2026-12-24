@@ -151,7 +151,7 @@ def file_preview(path: Path) -> dict[str, Any]:
     """Only data; executable documents are served separately by HTMLPreviews."""
     info = linked_file_info(path)
     image = path.suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".webp"}
-    if path.suffix.lower() in {".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".zip"}:
+    if path.suffix.lower() in {".xlsx", ".pptx", ".odt", ".ods", ".odp", ".zip"}:
         raise ApiError(415, "This document type has no inline preview. "
                        "Download it or open it with an app instead.", file=info)
     if path.suffix.lower() == ".pdf":
@@ -173,6 +173,15 @@ def file_preview(path: Path) -> dict[str, Any]:
             data = f.read(limit + 1)
         if len(data) > limit:
             raise ApiError(413, "This file grew beyond the preview limit. Download it instead.", file=info)
+        if path.suffix.lower() == ".docx":
+            from freehand.docx_preview import document_text
+
+            try:
+                text = document_text(data, limit)
+            except ValueError:
+                raise ApiError(415, "Cannot preview this Word document. Download it or open it with an app instead.",
+                               file=info) from None
+            return {**info, "kind": "docx", "size": len(data), "text": text}
         text = data.decode("utf-8-sig")
         if any(ord(c) < 32 and c not in "\n\r\t\f" for c in text):
             raise ValueError

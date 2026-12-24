@@ -151,6 +151,9 @@
     "Check": "检查",
     "None yet.": "暂无。",
     "File path copied": "已复制文件路径",
+    "Read only · Word text without images or page layout": "只读 · Word 正文，不含图片和页面布局",
+    "Cannot preview this Word document. Download it or open it with an app instead.":
+      "无法预览此 Word 文档。请下载或使用其他应用打开。",
     "This document type has no inline preview. Download it or open it with an app instead.":
       "暂不支持预览此类文件，可以下载或使用默认应用打开。",
     "This is a binary file or not UTF-8 text. Download it or open it with an app instead.":

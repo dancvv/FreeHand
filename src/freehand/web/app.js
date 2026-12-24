@@ -2461,6 +2461,9 @@ function drawFilePreview() {
         + `#toolbar=${tab.pdfControls ? 1 : 0}&navpanes=0&pagemode=none&view=FitH`;
       panel.classList.add("pdf-document");
       panel.append(frame);
+    } else if (tab.data.kind === "docx") {
+      panel.append(el("p", "lede", "Read only · Word text without images or page layout"),
+                   el("pre", "preview-docx", tab.data.text));
     } else if (tab.data.kind === "csv") {
       const table = el("table", "data-table");
       for (const [i, row] of tab.data.rows.entries()) {

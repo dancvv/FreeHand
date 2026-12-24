@@ -8,6 +8,7 @@ import subprocess
 import threading
 from types import SimpleNamespace
 from urllib.parse import quote
+import zipfile
 
 import pytest
 
@@ -425,3 +426,42 @@ def test_the_page_may_load_site_icons_and_nothing_else_remote(tmp_path):
         c.close()
     assert "img-src 'self' data: blob: https://www.google.com https://*.gstatic.com;" in policy
     assert "default-src 'self';" in policy
+
+
+def test_docx_preview_is_local_plain_text_and_keeps_the_original(client, launches):
+    sid = client.request("/api/sessions", {})[1]["id"]
+    path = client.hub.cwd / "report.docx"
+    route = f"/api/sessions/{sid}/file-preview?path="
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as doc:
+        doc.writestr("word/document.xml", """
+            <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+              <w:body><w:p><w:r><w:t>Plan</w:t><w:tab/><w:t>报告</w:t></w:r></w:p>
+              <w:p><w:r><w:t>&lt;img src="https://example.org/"&gt;</w:t><w:br/><w:t>End</w:t></w:r></w:p>
+              </w:body>
+            </w:document>""")
+        doc.writestr("word/comments.xml", "<w:t>Not part of the document body</w:t>")
+    original = path.read_bytes()
+    assert client.request(route + path.name, token=False)[0] == 403
+    assert client.request(route + "file://remote/report.docx")[0] == 400
+    status, data = client.request(route + path.name)
+    assert status == 200 and data["kind"] == "docx"
+    assert data["text"] == 'Plan\t报告\n<img src="https://example.org/">\nEnd'
+    assert data["can_open"] and path.read_bytes() == original and not launches
+
+
+def test_unreadable_docx_keeps_file_actions(client):
+    sid = client.request("/api/sessions", {})[1]["id"]
+    path = client.hub.cwd / "report.docx"
+    route = f"/api/sessions/{sid}/file-preview?path=report.docx"
+    template = ('<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                '<w:body><w:p><w:r><w:t>{}</w:t></w:r></w:p></w:body></w:document>')
+    dtd = '<!DOCTYPE document [<!ENTITY example "expanded">]>' + template.format("&example;")
+    oversized = template.format("a" * server.TEXT_PREVIEW_MAX)
+    for content in (None, "<broken", dtd, oversized):
+        if content is None:
+            path.write_bytes(b"not a zip")
+        else:
+            with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as doc:
+                doc.writestr("word/document.xml", content)
+        status, error = client.request(route)
+        assert status == 415 and error["file"]["can_open"] and error["file"]["name"] == path.name
