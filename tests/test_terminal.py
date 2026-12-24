@@ -736,3 +736,26 @@ def test_a_link_in_a_reply_reads_as_its_words_and_address_not_as_escape_codes():
     c.print("[link=https://x.example]linked[/link] words")                 # a hyperlink from anywhere else
     shown = ["".join(t for _, t in log._parse(line)).rstrip() for line in log.lines if line.strip()]
     assert shown == ["See the docs (https://example.com/docs) now.", "linked words"]
+
+
+def test_a_full_window_explains_how_to_revise_a_paste_without_changing_files(tmp_path, monkeypatch):
+    from fake_providers import FakeAnthropic
+
+    monkeypatch.setenv("FAKE_ANTHROPIC_KEY", "test-key")
+    server = FakeAnthropic([([], "model_context_window_exceeded")] * 3)
+    try:
+        d = session.create(tmp_path, interactive=True, overrides={
+            "provider": "anthropic", "api_base": server.url, "model": "claude-opus-5-5",
+            "api_key_env": "FAKE_ANTHROPIC_KEY", "auth": "api_key"})
+        drv = Driver(d, tmp_path)
+        paste = "log line\n" * 3000
+        try:
+            drv.turn(drv.app.on_paste(paste))
+            output = " ".join(drv.out.split())
+            assert "Esc twice" in output and "Restore conversation" in output
+            assert len(server.requests) == 1
+            assert paste in server.requests[0]["messages"][0]["content"][0]["text"]
+        finally:
+            drv.quit()
+    finally:
+        server.close()

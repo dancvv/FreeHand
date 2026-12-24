@@ -2138,9 +2138,11 @@ class Interactive:
                                       "elapsed_s": round(elapsed, 1)}, cwd=self.cwd, blocking=False)
         self.status_cmd.trigger()
         if status == "context_full":
-            self.renderer.close_turn(Text(f"The conversation no longer fits: {summary}. /context opens the transcript so "
-                                          "you can cut it down (the model's own edits work the same way), /new starts a "
-                                          "fresh session, /model can switch to a model with a larger window.", style="err"))
+            self.renderer.close_turn(Text(
+                f"The conversation no longer fits: {summary}. To shorten a large paste, press Esc twice, "
+                "pick the message and choose Restore conversation. This keeps your files. "
+                "You can also edit the transcript with /context, switch to a larger window with /model "
+                "or start a fresh session with /new.", style="err"))
         elif status not in ("replied", "done"):
             self.renderer.close_turn(Text(f"{status}: {summary}", style="err"))
         else:

@@ -564,3 +564,31 @@ def test_zero_budget_prevents_even_the_first_summary(tmp_path):
         assert not server.requests
     finally:
         server.close()
+
+
+def test_anthropic_full_window_stops_even_without_an_http_error(tmp_path):
+    paste = "log line\n" * 3000
+    server = FakeAnthropic([([], "model_context_window_exceeded")] * 3)
+    try:
+        a, _ = agent(tmp_path, server.url, providers.ANTHROPIC, compaction={"enabled": False})
+        a.items = [a.provider.user([{"type": "input_text", "text": paste}])]
+        a.save_transcript()
+        status, message = a.run_turn(interactive=True)
+        assert status == "context_full" and "window" in message
+        assert len(server.requests) == a.meta["model_calls"] == 1
+        assert c.text(transcript(a.h)[0]["content"]) == paste
+        assert len(a.items) == 1
+    finally:
+        server.close()
+
+
+def test_anthropic_full_window_tries_one_summary_when_possible(tmp_path):
+    full = ([], "model_context_window_exceeded")
+    server = FakeAnthropic([full, [anthropic_text("checkpoint")], full])
+    try:
+        a, _ = agent(tmp_path, server.url, providers.ANTHROPIC, compaction={"threshold_tokens": 500000})
+        assert a.run_turn(interactive=True)[0] == "context_full"
+        assert [bool(r.get("tools")) for r in server.requests] == [True, False, True]
+        assert a.meta["model_calls"] == 3
+    finally:
+        server.close()

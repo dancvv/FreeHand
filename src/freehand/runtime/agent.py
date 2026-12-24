@@ -1934,6 +1934,11 @@ class Agent:
             checkpoint = _compaction.usage_checkpoint(self) if _compaction.settings(self.cfg)["enabled"] else None
             try:
                 resp = self.call_model()
+                # Anthropic can report a full window in a successful stream. Retrying it like an output
+                # cutoff would keep adding notes to the same full conversation.
+                if resp.get("stop_reason") == "model_context_window_exceeded":
+                    self.account(resp)
+                    raise ModelError(200, resp["stop_reason"])
             except ModelError as exc:
                 # An effort validation error cannot be repaired by rewriting the conversation or dropping thinking.
                 if exc.status == 400 and re.search(r"\beffort\b|\breasoning_effort\b", exc.body, re.I):
