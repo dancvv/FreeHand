@@ -307,7 +307,9 @@ in the model-call journal. Thinking blocks are excluded from summary input; each
 to its first 2,000 characters. File paths and operations are retained through the summary, not inferred from
 arbitrary shell commands. Unsuccessful, refused, incomplete, non-shrinking or cancelled summaries do not replace
 the original context. With compaction enabled, a context-overflow error can trigger one compaction and retry;
-a sole oversized message or history with no safe removable prefix can still overflow. If the service rejects the
+a sole oversized message or history with no safe removable prefix can still overflow. If a summary failed before
+the request and the service then reports an overflow, the fallback tries a shorter history when an earlier safe
+turn boundary is available. The extra recent messages stay in their original format. If the service rejects the
 compacted history as invalid, Freehand restores the pre-compaction conversation and stops the turn rather than
 paying to summarize it again.
 

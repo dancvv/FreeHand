@@ -343,6 +343,46 @@ def test_overflow_summarizes_once_then_retries(tmp_path, error):
     assert seen == [False, True, False]
 
 
+@pytest.mark.parametrize("scenario", ["recovered", "still invalid", "overflow first"])
+def test_overflow_after_invalid_summary_retries_a_shorter_history_once(tmp_path, scenario):
+    threshold = 500000 if scenario == "overflow first" else 2000
+    a, mod = agent(tmp_path, compaction={"threshold_tokens": threshold})
+    a.items[2:2] = [user("middle request"), call("bash", 1, command="true"),
+                    {"type": "function_call_output", "call_id": "call_bash_1", "output": "done"}, say("middle answer")]
+    a.save_transcript()
+    original = copy.deepcopy(a.items)
+    requests = []
+
+    def respond():
+        if a._compacting:
+            body = c.text(a._summary_request.items[0]["content"])
+            requests.append("long" if "middle request" in body else "short")
+            if scenario == "still invalid" or (scenario == "recovered" and "middle request" in body):
+                return {"status": "incomplete", "output": [say("cut off")]}
+            return {"status": "completed", "output": [say("checkpoint")]}
+        requests.append("main")
+        if a.items == original:
+            raise mod.ModelError(400, "prompt is too long")
+        return {"status": "completed", "output": [say("finished")]}
+
+    a.call_model = respond
+    status, reply = a.run_turn(interactive=True)
+    if scenario == "overflow first":
+        assert requests == ["main", "long", "main"]
+        assert (status, reply) == ("replied", "finished")
+    elif scenario == "still invalid":
+        assert requests == ["long", "main", "short"]
+        assert status == "context_full" and transcript(a.h) == original
+        assert not list(a.out_dir.glob("compaction-*.json"))
+    else:
+        assert requests == ["long", "main", "short", "main"]
+        assert (status, reply) == ("replied", "finished")
+        assert a.items[1:6] == original[2:]
+        assert c.text(a.items[0]["content"]) == c.PREFIX + "checkpoint" + c.SUFFIX
+        archive, = a.out_dir.glob("compaction-*.json")
+        assert json.loads(archive.read_text())["items"] == original
+
+
 def test_overflow_recovery_is_bounded_even_when_new_context_is_still_too_large(tmp_path):
     a, mod = agent(tmp_path, compaction={"threshold_tokens": 500000})
     seen = []

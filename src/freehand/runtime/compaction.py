@@ -172,7 +172,7 @@ def user_start(item: dict[str, Any]) -> bool:
             and not text(item.get("content")).startswith(("[harness]", PREFIX)))
 
 
-def prepare(items: list[dict[str, Any]], keep_tokens: int) -> dict[str, Any] | None:
+def prepare(items: list[dict[str, Any]], keep_tokens: int, *, earlier: bool = False) -> dict[str, Any] | None:
     previous = text(items[0].get("content")) if items else ""
     start = int(previous.startswith(PREFIX) and previous.endswith(SUFFIX))
     previous = previous[len(PREFIX):-len(SUFFIX)] if start else ""
@@ -201,6 +201,9 @@ def prepare(items: list[dict[str, Any]], keep_tokens: int) -> dict[str, Any] | N
     if not candidates:
         return None
     cut = candidates[-1]
+    if earlier:
+        # Keep another turn intact. Splitting one instead could cost an extra summary request.
+        cut = next((i for i in reversed(candidates[:-1]) if user_start(items[i])), cut)
     turn_start = max((i for i in range(start, cut + 1) if user_start(items[i])), default=start)
     split = not user_start(items[cut]) and turn_start < cut
     return {"cut": cut, "previous": previous, "history": items[start:turn_start if split else cut],

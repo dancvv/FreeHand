@@ -1505,7 +1505,10 @@ class Agent:
         limit = _compaction.threshold(self.cfg, opts if opts["enabled"] else {**opts, "threshold_tokens": None})
         if not force and (limit is None or before <= limit):
             return False
-        prepared = _compaction.prepare(self.items, opts["keep_recent_tokens"])
+        # Above the threshold we already tried the usual summary before sending this request.
+        # Give the overflow attempt a shorter prefix without adding a summary request.
+        retry = force and limit is not None and before > limit
+        prepared = _compaction.prepare(self.items, opts["keep_recent_tokens"], earlier=retry)
         if prepared is None:
             return False
         self._check_cancel()
