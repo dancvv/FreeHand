@@ -1,6 +1,7 @@
 """Workbench actions are offline, user-triggered, scoped and recoverable."""
 from __future__ import annotations
 
+import csv
 import json
 import os
 from pathlib import Path
@@ -495,3 +496,20 @@ def test_windows_folder_and_editor_share_the_system_launcher(client, monkeypatch
     assert calls == [str(cwd), f'"C:\\Tools\\code.cmd" --goto "{file}:4"']
     (cwd / '100%.py').touch()
     assert post(client, 'editor', sid, path='100%.py')[0] == 415
+
+
+@pytest.mark.parametrize("name,delimiter", [("report.csv", ","), ("report.tsv", "\t")])
+def test_workbench_field_limit_applies_only_to_rows_read_for_preview(client, name, delimiter):
+    sid = create(client)
+    path = client.hub.controller(sid).cwd / name
+    row = f'1{delimiter}"two{delimiter}parts"\n'
+    large = "x" * (csv.field_size_limit() + 1)
+    path.write_text(row + large, encoding="utf-8")
+    status, error = get(client, "csv", sid, path=name)
+    assert status == 415
+    assert error["error"] == "The CSV could not be parsed."
+
+    path.write_text(row * 1001 + large, encoding="utf-8")
+    status, data = get(client, "csv", sid, path=name)
+    assert status == 200 and data["cut"]
+    assert data["rows"] == [["1", f"two{delimiter}parts"]] * 1000
